@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tunespot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # coffee/donate — SAME Paddle account & price as DealSpot:
+      - key: PADDLE_ENV
+        sync: false        # live
+      - key: PADDLE_CLIENT_TOKEN
+        sync: false        # same live token as DealSpot
+      - key: PADDLE_PRICE_COFFEE
+        sync: false        # same pri_... $4 coffee price
+      - key: DEALSPOT_URL
+        sync: false        # https://dealspot-cn44.onrender.com (cross-promo)
+    healthCheckPath: /healthz
+    autoDeploy: true

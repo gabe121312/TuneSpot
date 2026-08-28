@@ -1,0 +1,1 @@
+# TuneSpot runs on Python's standard library alone — nothing to install.

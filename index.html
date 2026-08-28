@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e16">
+<title>TuneSpot — free music</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg:#0e0e16; --card:#1a1a27; --card2:#232334; --text:#f2f2f7; --text2:#9ca3af;
+    --border:#2d2d40; --accent:#ea580c; --accent2:#f59e0b; --green:#10b981;
+    --shadow:0 4px 24px rgba(0,0,0,0.5); --nav-h:64px;
+  }
+  [data-theme="light"] {
+    --bg:#f6f5f4; --card:#ffffff; --card2:#f1efee; --text:#1a1a2e; --text2:#6b7280;
+    --border:#e5e2df; --shadow:0 4px 20px rgba(0,0,0,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:#111; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    color:var(--text); overflow:hidden; }
+  .phone { width:100%; max-width:420px; height:100vh; max-height:900px; background:var(--bg);
+    position:relative; overflow:hidden; display:flex; flex-direction:column;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  @media (min-width:480px){ .phone{ border-radius:40px; height:880px; border:10px solid #000; } }
+
+  /* header */
+  .header { padding:14px 16px 10px; flex-shrink:0; }
+  .h-top { display:flex; align-items:center; gap:10px; }
+  .logo { width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .logo-text h1 { font-size:20px; font-weight:900; letter-spacing:-.3px; }
+  .logo-text p { font-size:11.5px; color:var(--text2); font-weight:600; }
+  .search-wrap { display:flex; align-items:center; gap:8px; background:var(--card); border-radius:12px;
+    padding:9px 12px; margin-top:10px; box-shadow:var(--shadow); }
+  .search-wrap svg { width:16px; height:16px; stroke:var(--text2); flex-shrink:0; }
+  .search-wrap input { flex:1; background:none; border:none; outline:none; color:var(--text);
+    font-size:16px; font-family:inherit; }
+  .search-wrap input::placeholder { color:var(--text2); }
+
+  /* chips */
+  .chips { display:flex; gap:8px; padding:10px 16px 8px; overflow-x:auto; flex-shrink:0; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { padding:8px 14px; border-radius:20px; border:none; background:var(--card); color:var(--text2);
+    font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; font-family:inherit; }
+  .chip.active { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+
+  /* content */
+  .content { flex:1; overflow-y:auto; padding:4px 16px 120px; scrollbar-width:none; }
+  .content::-webkit-scrollbar { display:none; }
+  .section-title { display:flex; align-items:baseline; justify-content:space-between; padding:10px 2px 8px; }
+  .section-title h2 { font-size:16.5px; font-weight:800; }
+  .section-title span { font-size:11.5px; color:var(--text2); font-weight:600; }
+  .skel { background:linear-gradient(90deg,var(--card2) 25%,var(--card) 50%,var(--card2) 75%);
+    background-size:200% 100%; animation:shimmer 1.2s infinite; border-radius:10px; }
+  @keyframes shimmer { to { background-position:-200% 0; } }
+
+  /* track rows */
+  .track { display:flex; align-items:center; gap:11px; padding:9px 8px; border-radius:14px; cursor:pointer; }
+  .track:active { background:var(--card2); }
+  .track.playing { background:var(--card2); }
+  .t-art { width:52px; height:52px; border-radius:11px; object-fit:cover; background:var(--card2);
+    flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .t-body { flex:1; min-width:0; }
+  .t-title { font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .track.playing .t-title { color:var(--accent2); }
+  .t-artist { font-size:11.5px; color:var(--text2); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .t-meta { font-size:10.5px; color:var(--text2); margin-top:2px; }
+  .t-btns { display:flex; gap:6px; flex-shrink:0; }
+  .ib { width:34px; height:34px; border-radius:50%; border:none; background:var(--card2);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:14px; flex-shrink:0; }
+  .ib.liked { background:rgba(239,68,68,.15); }
+  .ib.dl-done { background:rgba(16,185,129,.15); }
+  .eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; margin-right:5px; }
+  .eq i { width:3px; background:var(--accent2); animation:eq .9s infinite ease-in-out; border-radius:2px; }
+  .eq i:nth-child(2){ animation-delay:.2s; } .eq i:nth-child(3){ animation-delay:.4s; }
+  @keyframes eq { 0%,100%{height:3px;} 50%{height:12px;} }
+
+  /* mini player */
+  .mini { position:absolute; left:10px; right:10px; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
+    background:var(--card); border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.45);
+    display:none; align-items:center; gap:10px; padding:8px 10px; z-index:40; cursor:pointer;
+    border:1px solid var(--border); }
+  .mini.show { display:flex; }
+  .m-art { width:42px; height:42px; border-radius:10px; object-fit:cover; background:var(--card2);
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .m-body { flex:1; min-width:0; }
+  .m-title { font-size:12.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .m-artist { font-size:10.5px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .m-btn { width:38px; height:38px; border-radius:50%; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; background:var(--card2); color:var(--text); flex-shrink:0; font-size:15px; }
+  .m-btn.play { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+
+  /* nav */
+  .nav { position:absolute; left:0; right:0; bottom:0; height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+    background:var(--card); display:flex; border-top:1px solid var(--border);
+    padding-bottom:env(safe-area-inset-bottom); z-index:30; }
+  .nav-item { flex:1; background:none; border:none; color:var(--text2); font-size:10.5px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; font-family:inherit; }
+  .nav-item.active { color:var(--accent2); }
+  .nav-item svg { width:21px; height:21px; }
+
+  /* full player overlay */
+  .player { position:absolute; inset:0; background:var(--bg); z-index:100; transform:translateY(100%);
+    transition:transform .35s cubic-bezier(.16,1,.3,1); display:flex; flex-direction:column;
+    padding:20px 22px calc(env(safe-area-inset-bottom) + 20px); }
+  .player.open { transform:translateY(0); }
+  .p-handle { width:42px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; cursor:pointer; }
+  .p-art { width:min(78vw,310px); height:min(78vw,310px); border-radius:22px; object-fit:cover;
+    background:var(--card2); margin:0 auto; display:flex; align-items:center; justify-content:center;
+    font-size:64px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .p-info { margin-top:22px; text-align:center; }
+  .p-title { font-size:18px; font-weight:900; line-height:1.25; }
+  .p-artist { font-size:13px; color:var(--text2); margin-top:4px; font-weight:600; }
+  .p-seek { margin-top:18px; }
+  input[type=range] { width:100%; accent-color:var(--accent2); height:22px; }
+  .p-times { display:flex; justify-content:space-between; font-size:10.5px; color:var(--text2); font-weight:600; }
+  .p-controls { display:flex; align-items:center; justify-content:center; gap:26px; margin-top:14px; }
+  .pc { background:none; border:none; color:var(--text); cursor:pointer; font-size:22px; display:flex; align-items:center; justify-content:center; }
+  .pc.main { width:68px; height:68px; border-radius:50%; font-size:26px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:0 10px 30px rgba(234,88,12,.35); }
+  .p-extra { display:flex; justify-content:center; gap:30px; margin-top:18px; }
+  .px { background:none; border:none; cursor:pointer; font-size:20px; opacity:.85; }
+  .px.on { opacity:1; }
+  .px.on::after { content:""; display:block; height:3px; width:18px; margin:3px auto 0; border-radius:2px; background:var(--accent2); }
+  .dl-bar { height:4px; border-radius:2px; background:var(--card2); overflow:hidden; margin-top:14px; display:none; }
+  .dl-bar.show { display:block; }
+  .dl-bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s; }
+
+  /* settings */
+  .group-title { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--text2); padding:14px 16px 6px; }
+  .group { background:var(--card); border-radius:14px; margin:0 2px 14px; box-shadow:var(--shadow); overflow:hidden; }
+  .row { display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--border); }
+  .row:last-child { border-bottom:none; }
+  .row-label { font-size:14px; font-weight:700; flex:1; }
+  .row-sub { font-size:11.5px; color:var(--text2); margin-top:2px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { padding:7px 12px; border-radius:10px; border:none; background:var(--card2); color:var(--text2); font-weight:700; font-size:12px; cursor:pointer; font-family:inherit; }
+  .seg button.active { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+  .coffee-row { display:flex; align-items:center; gap:11px; text-decoration:none;
+    background:linear-gradient(135deg,rgba(255,193,7,.14),rgba(234,88,12,.09));
+    border:1.5px solid rgba(255,180,0,.45); border-radius:13px; padding:12px 14px; margin:12px 2px; cursor:pointer; }
+  .coffee-row span { font-size:13.5px; font-weight:800; color:var(--text); }
+  .promo { display:flex; align-items:center; gap:11px; text-decoration:none; background:var(--card2);
+    border-radius:13px; padding:12px 14px; margin:10px 2px; }
+  .promo b { font-size:13.5px; color:var(--text); display:block; }
+  .promo small { font-size:11px; color:var(--text2); }
+
+  .toast { position:absolute; left:50%; bottom:calc(var(--nav-h) + 90px); transform:translateX(-50%) translateY(20px);
+    background:var(--card); color:var(--text); padding:11px 18px; border-radius:20px; font-size:12.5px;
+    font-weight:700; box-shadow:0 10px 40px rgba(0,0,0,.4); opacity:0; transition:all .3s; z-index:200; pointer-events:none; max-width:85%; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .empty { text-align:center; padding:50px 30px; color:var(--text2); }
+  .empty-icon { font-size:46px; margin-bottom:10px; }
+  .empty h3 { color:var(--text); font-size:15px; margin-bottom:5px; }
+  .empty p { font-size:12.5px; line-height:1.5; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone" data-theme="dark">
+
+  <div class="header">
+    <div class="h-top">
+      <div class="logo">🎵</div>
+      <div class="logo-text">
+        <h1>TuneSpot</h1>
+        <p id="tagline">Free music · millions of tracks · no paywall</p>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" placeholder="Search songs, artists…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="content" id="content"></div>
+
+  <!-- mini player -->
+  <div class="mini" id="mini" onclick="openPlayer()">
+    <div class="m-art" id="mArt">🎵</div>
+    <div class="m-body">
+      <div class="m-title" id="mTitle">—</div>
+      <div class="m-artist" id="mArtist">—</div>
+    </div>
+    <button class="m-btn" onclick="event.stopPropagation();prevTrack()" title="Previous">⏮</button>
+    <button class="m-btn play" id="mPlay" onclick="event.stopPropagation();togglePlay()" title="Play/Pause">▶</button>
+    <button class="m-btn" onclick="event.stopPropagation();nextTrack()" title="Next">⏭</button>
+  </div>
+
+  <!-- full player -->
+  <div class="player" id="player">
+    <div class="p-handle" onclick="closePlayer()"></div>
+    <div class="p-art" id="pArt">🎵</div>
+    <div class="p-info">
+      <div class="p-title" id="pTitle">—</div>
+      <div class="p-artist" id="pArtist">—</div>
+    </div>
+    <div class="p-seek">
+      <input type="range" id="seek" min="0" max="100" value="0" step="0.1" onchange="seekTo(this.value)">
+      <div class="p-times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    </div>
+    <div class="dl-bar" id="dlBar"><i id="dlFill"></i></div>
+    <div class="p-controls">
+      <button class="pc" onclick="prevTrack()" title="Previous">⏮</button>
+      <button class="pc main" id="pPlay" onclick="togglePlay()" title="Play/Pause">▶</button>
+      <button class="pc" onclick="nextTrack()" title="Next">⏭</button>
+    </div>
+    <div class="p-extra">
+      <button class="px" id="pShuffle" onclick="toggleShuffle()" title="Shuffle">🔀</button>
+      <button class="px" id="pLike" onclick="likeCurrent()" title="Like">🤍</button>
+      <button class="px" id="pRepeat" onclick="toggleRepeat()" title="Repeat">🔁</button>
+      <button class="px" id="pDl" onclick="downloadCurrent()" title="Download for offline">⬇️</button>
+    </div>
+  </div>
+
+  <!-- nav -->
+  <div class="nav">
+    <button class="nav-item active" data-nav="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button class="nav-item" data-nav="likes" onclick="switchTab('likes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>Likes</button>
+    <button class="nav-item" data-nav="downloads" onclick="switchTab('downloads')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Offline</button>
+    <button class="nav-item" data-nav="settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+const GENRES = ["All","Electronic","Hip-Hop/Rap","House","Techno","Lo-Fi","Rock","Pop","Ambient","DnB","Dubstep","R&B/Soul","Jazz"];
+let currentTab = "home", genre = "All";
+let tracks = [];           // current list (queue)
+let likes = JSON.parse(localStorage.getItem("ts_likes") || "{}");  // id -> track
+let cfg = { coffee:false, dealspotUrl:"" };
+let cur = null;            // current track object
+let shuffle = false, repeat = false;
+let dlIds = new Set();     // ids with offline copies
+let toastTimer;
+function showToast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200); }
+function fmtTime(s){ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function fmtPlays(n){ return n>=1e6 ? (n/1e6).toFixed(1)+"M" : n>=1e3 ? (n/1e3).toFixed(1)+"K" : String(n||0); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// ── Theme ──────────────────────────────────────────────────────
+let theme = localStorage.getItem("ts_theme") || "dark";
+function applyTheme(){ document.getElementById("phone").setAttribute("data-theme", theme);
+  document.querySelector('meta[name=theme-color]').content = theme==="dark" ? "#0e0e16" : "#f6f5f4"; }
+function setTheme(t){ theme=t; localStorage.setItem("ts_theme",t); applyTheme(); renderSettings(); }
+applyTheme();
+
+// ── IndexedDB (offline downloads) ──────────────────────────────
+let db = null;
+function idb(){ return new Promise((res,rej)=>{ if(db) return res(db);
+  const r = indexedDB.open("tunespot",1);
+  r.onupgradeneeded = e => e.target.result.createObjectStore("tracks",{keyPath:"id"});
+  r.onsuccess = e => { db=e.target.result; res(db); }; r.onerror = ()=>rej(r.error); }); }
+async function dbPut(rec){ return idb().then(d=>new Promise((res,rej)=>{ const tx=d.transaction("tracks","readwrite");
+  tx.objectStore("tracks").put(rec); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
+async function dbGet(id){ return idb().then(d=>new Promise((res,rej)=>{ const rq=d.transaction("tracks").objectStore("tracks").get(id);
+  rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); })); }
+async function dbAll(){ return idb().then(d=>new Promise((res,rej)=>{ const rq=d.transaction("tracks").objectStore("tracks").getAll();
+  rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>rej(rq.error); })); }
+async function dbDel(id){ return idb().then(d=>new Promise((res,rej)=>{ const tx=d.transaction("tracks","readwrite");
+  tx.objectStore("tracks").delete(id); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
+
+// ── Data loading ───────────────────────────────────────────────
+async function loadTrending(){
+  skeleton("Loading trending…");
+  try {
+    const g = genre === "All" ? "" : genre;
+    const r = await fetch("/api/music/trending" + (g ? "?genre="+encodeURIComponent(g) : ""), {cache:"no-store"});
+    const d = await r.json();
+    tracks = d.tracks || [];
+    if (currentTab==="home") renderList("🔥 Trending" + (genre!=="All" ? " · "+genre : ""));
+  } catch(e){ tracks=[]; renderList("🔥 Trending", true); }
+}
+let searchTimer;
+document.getElementById("search").addEventListener("input", e=>{
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if(!q){ currentTab="home"; updateNav(); loadTrending(); return; }
+  searchTimer = setTimeout(()=>doSearch(q), 450);
+});
+async function doSearch(q){
+  currentTab="search"; updateNav(); skeleton("Searching “"+q+"”…");
+  try{
+    const r = await fetch("/api/music/search?q="+encodeURIComponent(q), {cache:"no-store"});
+    const d = await r.json();
+    tracks = d.tracks || [];
+    renderList("🔎 Results for “"+q+"”");
+  }catch(e){ tracks=[]; renderList("🔎 Results", true); }
+}
+
+// ── Render ─────────────────────────────────────────────────────
+function chips(){
+  document.getElementById("chips").innerHTML = GENRES.map(g=>
+    `<button class="chip ${g===genre?"active":""}" onclick="pickGenre('${g.replace(/'/g,"\\'")}')">${g}</button>`).join("");
+}
+function pickGenre(g){ genre=g; chips(); currentTab="home"; updateNav(); loadTrending(); }
+function skeleton(msg){
+  document.getElementById("content").innerHTML =
+    `<div class="section-title"><h2>${esc(msg)}</h2></div>` +
+    Array(7).fill(0).map(()=>`<div style="display:flex;gap:11px;padding:9px 8px">
+      <div class="skel" style="width:52px;height:52px;border-radius:11px"></div>
+      <div style="flex:1;padding:4px 0"><div class="skel" style="height:14px;width:70%;margin-bottom:8px"></div>
+      <div class="skel" style="height:11px;width:45%"></div></div></div>`).join("");
+}
+function trackRow(t, i){
+  const liked = !!likes[t.id], dled = dlIds.has(t.id), isCur = cur && cur.id===t.id;
+  const art = t.artwork ? `<img class="t-art" src="${esc(t.artwork)}" loading="lazy" onerror="this.outerHTML='<div class=t-art>🎵</div>'">` : `<div class="t-art">🎵</div>`;
+  return `<div class="track ${isCur?"playing":""}" onclick="playIndex(${i})">
+    ${art}
+    <div class="t-body">
+      <div class="t-title">${isCur?'<span class="eq"><i></i><i></i><i></i></span>':""}${esc(t.title)}</div>
+      <div class="t-artist">${esc(t.artist)}</div>
+      <div class="t-meta">▶ ${fmtPlays(t.plays)} plays${t.genre?" · "+esc(t.genre):""}</div>
+    </div>
+    <div class="t-btns">
+      <button class="ib ${liked?"liked":""}" onclick="event.stopPropagation();toggleLike(${i})" title="Like">${liked?"❤️":"🤍"}</button>
+      <button class="ib ${dled?"dl-done":""}" id="dlb-${t.id}" onclick="event.stopPropagation();downloadTrack(${i})" title="Save offline">${dled?"✅":"⬇️"}</button>
+    </div>
+  </div>`;
+}
+function renderList(title, err){
+  const el = document.getElementById("content");
+  if(!tracks.length){
+    el.innerHTML = `<div class="empty"><div class="empty-icon">${err?"📡":"🔍"}</div>
+      <h3>${err?"Couldn't load music":"Nothing here yet"}</h3>
+      <p>${err?"Check your connection and try again.":"Try a different search or genre."}</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="section-title"><h2>${esc(title)}</h2><span>${tracks.length} tracks</span></div>` +
+    tracks.map((t,i)=>trackRow(t,i)).join("");
+}
+async function renderLikes(){
+  const list = Object.values(likes);
+  tracks = list;
+  renderList("❤️ Your likes");
+}
+async function renderDownloads(){
+  const all = await dbAll();
+  dlIds = new Set(all.map(a=>a.id));
+  const el = document.getElementById("content");
+  if(!all.length){
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📥</div><h3>No offline music yet</h3>
+      <p>Tap ⬇️ on any song to save it here — then play it anywhere, even with no internet.</p></div>`;
+    return;
+  }
+  let bytes = 0; all.forEach(a=>bytes += (a.blob && a.blob.size) || 0);
+  el.innerHTML = `<div class="section-title"><h2>📥 Offline music</h2><span>${all.length} · ${(bytes/1048576).toFixed(1)} MB</span></div>` +
+    all.map(t=>`<div class="track" onclick="playOffline('${t.id}')">
+      ${t.artwork?`<img class="t-art" src="${esc(t.artwork)}">`:`<div class="t-art">🎵</div>`}
+      <div class="t-body"><div class="t-title">${esc(t.title)}</div><div class="t-artist">${esc(t.artist)}</div>
+      <div class="t-meta">✅ available offline</div></div>
+      <div class="t-btns"><button class="ib" onclick="event.stopPropagation();delOffline('${t.id}')" title="Remove">🗑️</button></div>
+    </div>`).join("");
+}
+function renderSettings(){
+  document.getElementById("content").innerHTML = `
+    <div class="group-title">Appearance</div>
+    <div class="group"><div class="row"><div class="row-label">Theme</div>
+      <div class="seg">
+        <button class="${theme==="dark"?"active":""}" onclick="setTheme('dark')">🌙 Dark</button>
+        <button class="${theme==="light"?"active":""}" onclick="setTheme('light')">☀️ Light</button>
+      </div></div></div>
+    ${cfg.coffee ? `<div class="group-title">Support</div>
+    <a class="coffee-row" href="/checkout?plan=coffee" target="_blank" rel="noopener">
+      <span style="font-size:22px">☕</span>
+      <span>Buy Gabe a coffee<small style="display:block;font-weight:500;font-size:11.5px;color:var(--text2)">Keep TuneSpot free — $4, one time</small></span>
+    </a>` : ""}
+    ${cfg.dealspotUrl ? `<div class="group-title">More apps by Gabe</div>
+    <a class="promo" href="${esc(cfg.dealspotUrl)}" target="_blank" rel="noopener">
+      <span style="font-size:24px">🏷️</span>
+      <span><b>DealSpot — live deal tracker</b><small>Hot discounts from Amazon, Walmart, Best Buy & more</small></span>
+    </a>` : ""}
+    <div class="group-title">About</div>
+    <div class="group"><div class="row" style="flex-direction:column;align-items:flex-start">
+      <div class="row-label">🎵 TuneSpot</div>
+      <div class="row-sub">Free music streaming & offline listening, powered by Audius — millions of tracks from artists who share them freely. No paywall, ever. No account needed.<br><br>Made by Gabriel Garcia Ortiz · © 2026</div>
+    </div></div>`;
+}
+function switchTab(tab){
+  currentTab = tab; updateNav();
+  if(tab==="home") loadTrending();
+  else if(tab==="likes") renderLikes();
+  else if(tab==="downloads") renderDownloads();
+  else if(tab==="settings") renderSettings();
+}
+function updateNav(){
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active", b.dataset.nav===currentTab));
+}
+
+// ── Player ─────────────────────────────────────────────────────
+const audio = document.getElementById("audio");
+function playIndex(i){
+  if(!tracks[i]) return;
+  cur = tracks[i];
+  const t = cur;
+  document.getElementById("mini").classList.add("show");
+  document.getElementById("mTitle").textContent = t.title;
+  document.getElementById("mArtist").textContent = t.artist;
+  setArt("mArt", t.artwork, "🎵");
+  document.getElementById("pTitle").textContent = t.title;
+  document.getElementById("pArtist").textContent = t.artist;
+  setArt("pArt", t.artwork, "🎵");
+  updateLikeUI(); updateDlUI();
+  playSrc(t.id);
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title, artist: t.artist,
+      artwork: t.artwork ? [{src:t.artwork, sizes:"480x480"}] : []
+    });
+  }
+  if (currentTab==="home"||currentTab==="search"||currentTab==="likes") renderList(document.querySelector(".section-title h2").textContent);
+}
+async function playSrc(id){
+  audio.pause();
+  const rec = await dbGet(id);
+  if (rec && rec.blob) { try { audio.src = URL.createObjectURL(rec.blob); audio.play(); return; } catch(e){} }
+  audio.src = "/api/music/stream/" + id;
+  audio.play().catch(()=>showToast("Tap play again to start"));
+}
+function setArt(id, url, fb){
+  const el = document.getElementById(id);
+  if(url){ el.innerHTML=""; const img=document.createElement("img"); img.src=url; img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:inherit";
+    img.onerror=()=>{ el.innerHTML=fb; }; el.appendChild(img); }
+  else el.textContent = fb;
+}
+function togglePlay(){ if(!cur) return tracks[0]&&playIndex(0); audio.paused ? audio.play() : audio.pause(); }
+function nextTrack(){ if(!tracks.length) return;
+  let i = shuffle ? Math.floor(Math.random()*tracks.length) : tracks.findIndex(t=>cur&&t.id===cur.id)+1;
+  if(i>=tracks.length) i=0; playIndex(i); }
+function prevTrack(){ if(!tracks.length||audio.currentTime>3) { if(audio.currentTime>3){audio.currentTime=0;return;} }
+  let i = tracks.findIndex(t=>cur&&t.id===cur.id)-1; if(i<0) i=tracks.length-1; playIndex(i); }
+function seekTo(v){ if(audio.duration) audio.currentTime = (v/100)*audio.duration; }
+function toggleShuffle(){ shuffle=!shuffle; document.getElementById("pShuffle").classList.toggle("on",shuffle); showToast(shuffle?"Shuffle on":"Shuffle off"); }
+function toggleRepeat(){ repeat=!repeat; document.getElementById("pRepeat").classList.toggle("on",repeat); showToast(repeat?"Repeat one":"Repeat off"); }
+audio.addEventListener("play", ()=>{ document.getElementById("mPlay").textContent="⏸"; document.getElementById("pPlay").textContent="⏸"; });
+audio.addEventListener("pause", ()=>{ document.getElementById("mPlay").textContent="▶"; document.getElementById("pPlay").textContent="▶"; });
+audio.addEventListener("timeupdate", ()=>{
+  if(audio.duration){ document.getElementById("seek").value = (audio.currentTime/audio.duration)*100;
+    document.getElementById("tCur").textContent = fmtTime(audio.currentTime);
+    document.getElementById("tDur").textContent = fmtTime(audio.duration); }
+});
+audio.addEventListener("ended", ()=>{ if(repeat&&cur){ audio.currentTime=0; audio.play(); } else nextTrack(); });
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play", ()=>audio.play());
+  navigator.mediaSession.setActionHandler("pause", ()=>audio.pause());
+  navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
+  navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+}
+function openPlayer(){ document.getElementById("player").classList.add("open"); }
+function closePlayer(){ document.getElementById("player").classList.remove("open"); }
+
+// ── Likes / Downloads ──────────────────────────────────────────
+function toggleLike(i){
+  const t = tracks[i]; if(!t) return;
+  if(likes[t.id]) delete likes[t.id]; else likes[t.id] = t;
+  localStorage.setItem("ts_likes", JSON.stringify(likes));
+  updateLikeUI();
+  if(["home","search","likes"].includes(currentTab)) renderList(document.querySelector(".section-title h2").textContent);
+}
+function likeCurrent(){ if(!cur) return; const i=tracks.findIndex(t=>t.id===cur.id); if(i>-1) toggleLike(i); }
+function updateLikeUI(){ document.getElementById("pLike").textContent = cur&&likes[cur.id] ? "❤️" : "🤍"; }
+function updateDlUI(){ const b=document.getElementById("pDl"); b.textContent = cur&&dlIds.has(cur.id) ? "✅" : "⬇️"; }
+function downloadCurrent(){ if(!cur) return; const i=tracks.findIndex(t=>t.id===cur.id); if(i>-1) downloadTrack(i); }
+async function downloadTrack(i){
+  const t = tracks[i]; if(!t) return;
+  if(dlIds.has(t.id)){ showToast("Already saved offline ✅"); return; }
+  const bar = document.getElementById("dlBar"); const fill = document.getElementById("dlFill");
+  bar.classList.add("show"); fill.style.width = "8%";
+  try{
+    const resp = await fetch("/api/music/proxy/"+t.id);
+    if(!resp.ok) throw 0;
+    fill.style.width = "45%";
+    const blob = await resp.blob();
+    fill.style.width = "80%";
+    await dbPut({id:t.id, title:t.title, artist:t.artist, artwork:t.artwork, genre:t.genre, plays:t.plays, blob:blob});
+    dlIds.add(t.id);
+    fill.style.width = "100%";
+    setTimeout(()=>bar.classList.remove("show"), 800);
+    updateDlUI();
+    const btn = document.getElementById("dlb-"+t.id); if(btn){ btn.textContent="✅"; btn.classList.add("dl-done"); }
+    showToast("Saved offline 📥 “"+t.title.slice(0,24)+"”");
+    if(currentTab==="downloads") renderDownloads();
+  }catch(e){ bar.classList.remove("show"); showToast("Download failed — try again"); }
+}
+async function playOffline(id){
+  const rec = await dbGet(id); if(!rec) return;
+  cur = {id:rec.id, title:rec.title, artist:rec.artist, artwork:rec.artwork, plays:rec.plays, genre:rec.genre};
+  tracks = [cur];
+  document.getElementById("mini").classList.add("show");
+  document.getElementById("mTitle").textContent = rec.title;
+  document.getElementById("mArtist").textContent = rec.artist;
+  document.getElementById("pTitle").textContent = rec.title;
+  document.getElementById("pArtist").textContent = rec.artist;
+  setArt("mArt", rec.artwork, "🎵"); setArt("pArt", rec.artwork, "🎵");
+  updateLikeUI(); updateDlUI();
+  audio.src = URL.createObjectURL(rec.blob);
+  audio.play().catch(()=>{});
+}
+async function delOffline(id){ await dbDel(id); dlIds.delete(id); renderDownloads(); showToast("Removed from offline"); }
+
+// ── Boot ───────────────────────────────────────────────────────
+(async function boot(){
+  (await dbAll()).forEach(a=>dlIds.add(a.id));
+  try{ const r = await fetch("/api/config"); cfg = await r.json(); }catch(e){}
+  chips();
+  loadTrending();
+})();
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
